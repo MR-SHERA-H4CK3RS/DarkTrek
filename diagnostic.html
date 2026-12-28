@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Browser Diagnostics | BlackTrack</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;background:#020805;color:#00ff66;font-family:'Courier New',monospace;display:flex;justify-content:center;align-items:center;overflow-x:hidden;padding:24px 0}
+canvas{position:fixed;inset:0;z-index:-1;opacity:.25}
+.container{width:90%;max-width:430px;padding:36px 25px;text-align:center;background:rgba(0,15,7,.94);border:1px solid #00ff66;border-radius:15px;box-shadow:0 0 15px rgba(0,255,102,.3),0 0 45px rgba(0,255,102,.1);animation:appear 1s ease}
+.logo{font-size:42px;margin-bottom:15px;text-shadow:0 0 20px #00ff66}
+.status{display:inline-block;padding:7px 14px;border:1px solid #00ff66;border-radius:20px;font-size:11px;letter-spacing:2px;margin-bottom:22px}
+.status span{animation:blink 1s infinite}
+h1{font-size:26px;line-height:1.4;margin-bottom:16px;text-shadow:0 0 12px #00ff66}
+h1 span{color:#fff}
+.description{color:#a0c9ae;font-size:13px;line-height:1.8;margin-bottom:22px}
+.data-list{padding:14px;background:#000;border:1px solid #164d2b;border-radius:6px;text-align:left;font-size:12px;line-height:2;color:#a0c9ae;margin-bottom:18px}
+.data-list strong{color:#00ff66}
+.consent{display:flex;gap:10px;align-items:flex-start;text-align:left;color:#a0c9ae;font-size:12px;line-height:1.6;margin:16px 0}
+.consent input{accent-color:#00ff66;margin-top:3px;min-width:16px;min-height:16px}
+.course-btn{display:block;width:100%;padding:16px;background:#00ff66;color:#001b09;border:0;text-decoration:none;font-weight:bold;font-size:14px;border-radius:6px;letter-spacing:1px;transition:.3s;box-shadow:0 0 15px rgba(0,255,102,.4);cursor:pointer}
+.course-btn:hover{background:#fff;box-shadow:0 0 30px #00ff66;transform:translateY(-2px)}
+.course-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.terminal{margin-top:22px;padding:12px;background:#000;border:1px solid #164d2b;border-radius:6px;text-align:left;font-size:11px;line-height:1.9;color:#00cc55;overflow-wrap:anywhere}
+.white{color:#fff}
+.message{min-height:20px;margin-top:12px;font-size:12px;color:#a0c9ae;line-height:1.5}
+.footer{margin-top:22px;font-size:10px;color:#527b60;letter-spacing:1px}
+@keyframes blink{50%{opacity:0}}
+@keyframes appear{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<main class="container">
+  <div class="logo">⌘</div>
+  <div class="status"><span>●</span> DIAGNOSTICS PORTAL</div>
+  <h1>Browser<br><span>Diagnostics</span><br>By BlackTrack</h1>
+  <p class="description">This educational test can share the browser information listed below with the person operating this diagnostic server. Review the details and choose whether to participate.</p>
+  <div class="data-list">
+    <strong>DATA THAT WILL BE SENT</strong><br>
+    ▸ Public IP address (from your connection)<br>
+    ▸ Battery percentage (if your browser supports it)<br>
+    ▸ Screen width and height<br>
+    ▸ Browser identification (User-Agent)
+  </div>
+  <label class="consent">
+    <input type="checkbox" id="consent">
+    <span>I have read this notice and voluntarily agree to send the listed diagnostic information to the operator of this page.</span>
+  </label>
+  <button id="send" class="course-btn" disabled>[ SHARE DIAGNOSTICS ]</button>
+  <div id="message" class="message" role="status" aria-live="polite"></div>
+  <div class="terminal">
+    <div class="white">root@blacktrack:~#</div>
+    Initializing browser test...<br>
+    Data transmission: <span class="white" id="state">WAITING FOR CONSENT</span><br>
+    Privacy mode: <span class="white">CONSENT REQUIRED</span><br>
+    Ready<span class="white">_</span>
+  </div>
+  <div class="footer">POWERED BY BLACKTRACK | LEARN • EXPLORE • BUILD</div>
+</main>
+<script>
+const canvas=document.getElementById("matrix"),ctx=canvas.getContext("2d");
+const letters="01ABCDEFGHIJKLMNOPQRSTUVWXYZ",fontSize=14;
+let drops=[];
+function resize(){
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  drops=Array(Math.floor(canvas.width/fontSize)).fill(1);
+}
+resize();window.addEventListener("resize",resize);
+function drawMatrix(){
+  ctx.fillStyle="rgba(2,8,5,.08)";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#00ff66";ctx.font=fontSize+"px monospace";
+  for(let i=0;i<drops.length;i++){
+    ctx.fillText(letters[Math.floor(Math.random()*letters.length)],i*fontSize,drops[i]*fontSize);
+    if(drops[i]*fontSize>canvas.height&&Math.random()>.975)drops[i]=0;
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix,45);
+
+const checkbox=document.getElementById("consent");
+const button=document.getElementById("send");
+const message=document.getElementById("message");
+const state=document.getElementById("state");
+checkbox.addEventListener("change",()=>{button.disabled=!checkbox.checked;});
+
+button.addEventListener("click",async()=>{
+  if(!checkbox.checked)return;
+  button.disabled=true;
+  message.textContent="Collecting the listed browser diagnostics…";
+  state.textContent="SENDING AFTER CONSENT";
+  let batteryPercent=null;
+  try{
+    if(navigator.getBattery){
+      const battery=await navigator.getBattery();
+      if(Number.isFinite(battery.level))batteryPercent=Math.round(battery.level*100);
+    }
+  }catch(_){}
+  const payload={
+    consent:true,
+    battery_percent:batteryPercent,
+    screen:{width:window.screen.width,height:window.screen.height}
+  };
+  try{
+    const response=await fetch("/submit-diagnostics",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.error||"Submission failed.");
+    state.textContent="SUBMITTED";
+    message.textContent="Thank you. Your diagnostic information was sent successfully.";
+    button.textContent="[ SUBMITTED ]";
+  }catch(error){
+    state.textContent="ERROR";
+    message.textContent="Unable to submit diagnostics. Please try again.";
+    button.disabled=false;
+  }
+});
+</script>
+</body>
+</html>
